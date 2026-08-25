@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLOOMVERSE — Interactive Generative Flower Art</title>
+    <meta name="description" content="A premium interactive generative art application for generating, drawing, morphing, animating, and exploring mathematical neon blooming flowers.">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-shell">
+        <canvas id="sceneCanvas"></canvas>
+        <canvas id="drawCanvas"></canvas>
+        <div id="toastNotification" class="toast-notification hidden"></div>
+
+        <!-- Draw Mode Standalone Workspace Top Toolbar -->
+        <div id="drawHeaderBar" class="draw-header-bar hidden">
+            <button id="drawBackBtn" class="primary-btn draw-back-btn" title="Return to Bloomverse">← Back to Bloomverse</button>
+            <div class="draw-tool-group">
+                <button id="drawToolBrush" class="ghost-btn active">🖌 Brush</button>
+                <button id="drawToolEraser" class="ghost-btn">🧹 Eraser</button>
+                <button id="drawToolUndo" class="ghost-btn" title="Undo stroke">↩ Undo</button>
+                <button id="drawToolRedo" class="ghost-btn" title="Redo stroke">↪ Redo</button>
+                <button id="drawToolClear" class="ghost-btn danger" title="Clear drawing">🗑 Clear</button>
+                <button id="drawSavePngBtn" class="primary-btn" title="Save Drawing PNG">💾 Save Drawing</button>
+                <button id="drawFullscreenBtn" class="ghost-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
+            </div>
+        </div>
+
+        <!-- Clear Confirmation Modal -->
+        <div id="clearConfirmModal" class="modal-overlay hidden">
+            <div class="modal-card card">
+                <h3>Clear Drawing?</h3>
+                <p>Are you sure you want to clear your current drawing workspace? This action cannot be undone.</p>
+                <div class="modal-actions">
+                    <button id="cancelClearBtn" class="ghost-btn">Cancel</button>
+                    <button id="confirmClearBtn" class="primary-btn danger-bg">Clear Drawing</button>
+                </div>
+            </div>
+        </div>
+
+        <button id="floatingExpandBtn" class="floating-expand-btn hidden" title="Show Controls Panel" aria-label="Show Controls">
+            <span>⚙ Controls</span>
+        </button>
+
+        <div class="ui-shell" id="uiShell">
+            <header class="app-header card">
+                <div class="header-brand">
+                    <p class="eyebrow">Creative Generative Studio</p>
+                    <h1>BLOOMVERSE</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="togglePanelBtn" class="ghost-btn" title="Hide Controls">Hide</button>
+                    <button id="fullscreenBtn" class="ghost-btn" title="Toggle Fullscreen">Fullscreen</button>
+                    <button id="saveBtn" class="primary-btn" title="Export High-Res Image">Save PNG</button>
+                </div>
+            </header>
+
+            <section class="panel card">
+                <div class="panel-row">
+                    <div class="panel-group">
+                        <label class="section-label">Modes</label>
+                        <div class="mode-pill-group">
+                            <button class="mode-pill active" data-mode="flower">Flower</button>
+                            <button class="mode-pill" data-mode="draw">Draw</button>
+                            <button class="mode-pill" data-mode="color">Color</button>
+                            <button class="mode-pill" data-mode="generate">Generate</button>
+                            <button class="mode-pill" data-mode="audio">Audio</button>
+                        </div>
+                    </div>
+                    <div class="panel-group small">
+                        <label class="section-label">Background Theme</label>
+                        <select id="backgroundSelect" aria-label="Background Theme">
+                            <option value="black">Black Void</option>
+                            <option value="deep-space">Deep Space</option>
+                            <option value="aurora">Aurora Borealis</option>
+                            <option value="sunset">Cosmic Sunset</option>
+                            <option value="ocean">Abyssal Ocean</option>
+                            <option value="galaxy">Galactic Core</option>
+                            <option value="cherry-blossom">Cherry Blossom</option>
+                            <option value="dream">Pastel Dream</option>
+                            <option value="neon">Cyber Neon</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- FLOWER CONTROLS -->
+                <div class="section" id="flowerControls">
+                    <div class="section-header">
+                        <h2>Flower Controls</h2>
+                        <div class="header-badges">
+                            <label class="checkbox-field inline-toggle"><input id="lifeCycleToggle" type="checkbox"><span>Life Cycle</span></label>
+                            <span class="badge" id="lifeStageBadge">Bloom</span>
+                        </div>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Flower Type</span>
+                            <select id="flowerTypeSelect" aria-label="Flower Type"></select>
+                        </label>
+                        <label class="field">
+                            <span>Color Palette</span>
+                            <select id="paletteSelect" aria-label="Color Palette"></select>
+                        </label>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Petals: <output id="petalsValue">8</output></span>
+                            <input id="petalsRange" type="range" min="3" max="24" step="1" value="8">
+                        </label>
+                        <label class="field">
+                            <span>Size: <output id="sizeValue">180</output></span>
+                            <input id="sizeRange" type="range" min="50" max="340" step="5" value="180">
+                        </label>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Complexity: <output id="complexityValue">0.45</output></span>
+                            <input id="complexityRange" type="range" min="0" max="1" step="0.01" value="0.45">
+                        </label>
+                        <label class="field">
+                            <span>Symmetry: <output id="symmetryValue">0.92</output></span>
+                            <input id="symmetryRange" type="range" min="0.2" max="1" step="0.01" value="0.92">
+                        </label>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field"><span>Speed: <output id="speedValue">0.90</output></span><input id="speedRange" type="range" min="0" max="2" step="0.01" value="0.9"></label>
+                        <label class="field"><span>Rotation: <output id="rotationValue">0</output>°</span><input id="rotationRange" type="range" min="0" max="360" step="1" value="0"></label>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field"><span>Neon Glow: <output id="glowValue">0.45</output></span><input id="glowRange" type="range" min="0" max="1" step="0.01" value="0.45"></label>
+                        <label class="field"><span>Particle Density: <output id="particleValue">0.34</output></span><input id="particleRange" type="range" min="0" max="1" step="0.01" value="0.34"></label>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field"><span>Glowing Trails: <output id="trailsValue">0.45</output></span><input id="trailsRange" type="range" min="0" max="1" step="0.01" value="0.45"></label>
+                        <label class="field"><span>Physics Strength: <output id="physicsValue">0.52</output></span><input id="physicsRange" type="range" min="0" max="1" step="0.01" value="0.52"></label>
+                    </div>
+                </div>
+
+                <!-- DRAW CONTROLS -->
+                <div class="section hidden" id="drawControls">
+                    <div class="section-header">
+                        <h2>Draw Workspace Controls</h2>
+                        <button id="drawBackPanelBtn" class="ghost-btn small-btn">← Back</button>
+                    </div>
+                    
+                    <!-- Brush Style Selector -->
+                    <div class="field">
+                        <span>Brush Style</span>
+                        <div class="style-pill-group" id="brushStyleButtons">
+                            <button class="style-pill active" data-style="normal">Normal</button>
+                            <button class="style-pill" data-style="soft">Soft</button>
+                            <button class="style-pill" data-style="glow">Glow</button>
+                            <button class="style-pill" data-style="neon">Neon</button>
+                            <button class="style-pill" data-style="pencil">Pencil</button>
+                        </div>
+                    </div>
+
+                    <!-- Brush / Eraser Size & Quick Presets -->
+                    <div class="field">
+                        <span>Size: <output id="brushSizeValue">18</output>px</span>
+                        <input id="brushSizeRange" type="range" min="1" max="80" step="1" value="18">
+                        <div class="preset-strip" id="sizePresetButtons">
+                            <button class="preset-btn" data-size="1">1px</button>
+                            <button class="preset-btn" data-size="5">5px</button>
+                            <button class="preset-btn" data-size="10">10px</button>
+                            <button class="preset-btn active" data-size="20">20px</button>
+                            <button class="preset-btn" data-size="40">40px</button>
+                            <button class="preset-btn" data-size="60">60px</button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Color Swatches Grid -->
+                    <div class="field">
+                        <span>Quick Palette</span>
+                        <div class="color-swatch-grid" id="quickColorSwatches"></div>
+                    </div>
+
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Custom Color</span>
+                            <input id="drawColorPicker" type="color" value="#ff6ec7">
+                        </label>
+                        <label class="field">
+                            <span>Canvas Background</span>
+                            <select id="drawBgSelect" aria-label="Drawing Canvas Background">
+                                <option value="dark">Dark / Void</option>
+                                <option value="white">White</option>
+                                <option value="transparent">Transparent</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="button-strip">
+                        <button id="eyeDropperBtn" class="ghost-btn">Pick Canvas Color</button>
+                    </div>
+                </div>
+
+                <!-- COLOR CONTROLS -->
+                <div class="section hidden" id="colorControls">
+                    <h2>Color & Styling</h2>
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Solid Tint Color</span>
+                            <input id="flowerColorPicker" type="color" value="#ff4d94">
+                        </label>
+                        <label class="field"><span>Custom Accent</span><input id="accentColorPicker" type="color" value="#5afff5"></label>
+                    </div>
+                    <div class="field">
+                        <span>Presets (Solid, Gradient, Rainbow, Neon, Pastel, Fire, Ice, Galaxy, Gold)</span>
+                        <div class="palette-grid" id="colorPaletteButtons"></div>
+                    </div>
+                </div>
+
+                <!-- GENERATIVE CONTROLS -->
+                <div class="section hidden" id="generateControls">
+                    <h2>Generative Studio</h2>
+                    <div class="button-strip">
+                        <button id="generateBtn" class="primary-btn wide">Generate Flower</button>
+                        <button id="gardenBtn" class="ghost-btn wide">Add To Garden</button>
+                    </div>
+                    <div class="lock-grid">
+                        <label class="checkbox-field"><input id="lockShape" type="checkbox"><span>Lock Shape</span></label>
+                        <label class="checkbox-field"><input id="lockColor" type="checkbox"><span>Lock Color</span></label>
+                        <label class="checkbox-field"><input id="lockPetals" type="checkbox"><span>Lock Petals</span></label>
+                    </div>
+                    <p class="note">Generates unique combinations of petal count, size, symmetry, complexity, frequency, rotation, glow & particles.</p>
+                </div>
+
+                <!-- AUDIO CONTROLS -->
+                <div class="section hidden" id="audioControls">
+                    <h2>Audio Reactive Engine</h2>
+                    <div class="button-strip">
+                        <button id="audioBtn" class="ghost-btn primary-glow">Enable Mic</button>
+                        <button id="muteBtn" class="ghost-btn">Mute</button>
+                    </div>
+                    <div class="control-grid">
+                        <label class="field">
+                            <span>Mic Sensitivity</span>
+                            <input id="audioSensitivityRange" type="range" min="0.5" max="3" step="0.1" value="1">
+                        </label>
+                        <label class="field">
+                            <span>Audio Input Level</span>
+                            <div class="meter-bar"><div id="audioMeterFill" class="meter-fill"></div></div>
+                            <output id="audioLevel" class="meter-text">Off</output>
+                        </label>
+                    </div>
+                    <p class="note">Bass drives expansion, Treble shifts colors, Beat pulses petals & Volume releases cosmic particles.</p>
+                </div>
+
+                <!-- EXPORT & ACTIONS -->
+                <div class="section compact">
+                    <h2>Artwork Actions</h2>
+                    <div class="button-strip wrap">
+                        <button id="resetBtn" class="ghost-btn">Reset All</button>
+                        <button id="copyBtn" class="ghost-btn">Copy Settings</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <footer class="footer">Made with ❤️ for <span>Chinni</span> — BLOOMVERSE</footer>
+
+    <script src="./script.js"></script>
+</body>
+
+</html>
